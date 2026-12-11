@@ -1,0 +1,2773 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anas &amp; Adam Domino café</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#145a33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Domino café">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () { /* مش مشكلة */ });
+  });
+}
+</script>
+<style>
+body{
+  font-family:Arial,sans-serif;
+  text-align:center;
+  background:#f2eee3;
+  margin:0;
+  padding:5px;
+}
+
+h1{
+  font-size:22px;
+  margin:6px 0;
+}
+
+h2{
+  font-size:15px;
+  margin:6px 0;
+}
+
+button{
+  padding:10px 14px;
+  font-size:16px;
+  margin:2px;
+}
+
+button:disabled{
+  opacity:.4;
+}
+
+select{
+  font-size:15px;
+  padding:4px;
+}
+
+.hidden{
+  display:none !important;
+}
+
+.speedRow{
+  font-size:14px;
+  margin:4px 0;
+}
+
+.legend{
+  font-size:12px;
+  color:#666;
+}
+
+#score{
+  font-size:18px;
+  font-weight:bold;
+  margin:4px 0;
+}
+
+#players{
+  font-size:14px;
+  margin:4px 0;
+}
+
+#arena{
+  direction:ltr;
+  width:min(99vw,760px);
+  margin:8px auto 2px;
+  display:grid;
+  grid-template-columns:36px 1fr 36px;
+  grid-template-areas:". top ." "left table right";
+  column-gap:6px;
+  row-gap:8px;
+  align-items:center;
+}
+
+#leftHand{ grid-area:left; }
+#rightHand{ grid-area:right; }
+#table{ grid-area:table; }
+
+.backs{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+}
+.backs.row{ flex-direction:row; }
+.backs.col{ flex-direction:column; }
+
+#table{
+  direction:ltr;
+  position:relative;
+  width:100%;
+  height:420px;
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  /* قماش أحمر زي الترابيزة في الصورة (لو عايزه أخضر: غيّر الألوان في السطور دي) */
+  background-color:#b3202a;
+  background-image:
+    radial-gradient(ellipse at center, rgba(255,255,255,.14) 0%, rgba(60,0,0,.22) 100%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 2px, rgba(70,0,0,.06) 2px 4px),
+    repeating-linear-gradient(-45deg, rgba(70,0,0,.05) 0 1px, rgba(255,255,255,.04) 1px 3px);
+  /* إطار خشب فاتح زي الترابيزة الحقيقية */
+  border:13px solid #d9b57c;
+  border-radius:6px;
+  box-shadow:
+    inset 0 0 0 2px #b88a4b,
+    inset 0 0 18px rgba(0,0,0,.45),
+    0 0 0 3px #a5773a,
+    0 8px 16px rgba(0,0,0,.4);
+  overflow:hidden;
+}
+
+/* ظهر الحجر: عاجي سادة بره الترابيزة */
+.back{
+  box-sizing:border-box;
+  flex:none;
+  background:linear-gradient(145deg, #fffdf2 0%, #f3ead0 55%, #e2d4ac 100%);
+  border:1.5px solid #6b5a38;
+  border-radius:6px;
+  box-shadow:
+    0 3px 4px rgba(0,0,0,.45),
+    inset 0 1px 1px rgba(255,255,255,.9),
+    inset 0 -2px 3px rgba(120,95,40,.35);
+}
+.backs.row .back{ width:22px; height:36px; }
+.backs.col .back{ width:32px; height:19px; }
+
+#myHand{
+  width:98%;
+  margin:8px auto;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:4px;
+}
+
+.domino{
+  /* حجر عاجي بإضاءة وظل */
+  background:linear-gradient(145deg, #fffdf2 0%, #f3ead0 55%, #e2d4ac 100%);
+  border:1.5px solid #6b5a38;
+  border-radius:7px;
+  display:flex;
+  align-items:stretch;
+  box-sizing:border-box;
+  flex-shrink:0;
+  box-shadow:
+    0 3px 4px rgba(0,0,0,.45),
+    inset 0 1px 1px rgba(255,255,255,.9),
+    inset 0 -2px 3px rgba(120,95,40,.35);
+}
+
+.domino.placed{
+  position:absolute;
+}
+
+.vertical{
+  width:34px;
+  height:56px;
+  flex-direction:column;
+}
+
+.horizontal{
+  width:56px;
+  height:34px;
+  flex-direction:row;
+}
+
+.line{
+  background:#4a3d22;
+  align-self:center;
+  box-shadow:0 1px 0 rgba(255,255,255,.8);
+}
+
+/* الخط سُمكه 2px وثابت (flex:none) علشان يفضل ظاهر حتى لما الترابيزة تتصغّر */
+.vertical .line{
+  width:84%;
+  height:2px;
+  flex:none;
+}
+
+.horizontal .line{
+  width:2px;
+  height:84%;
+  flex:none;
+}
+
+.half{
+  flex:1;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  grid-template-rows:repeat(3,1fr);
+  padding:3px;
+  box-sizing:border-box;
+}
+
+/* نقط سودا بارزة: لمعة من فوق وظل من تحت */
+.dot{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  margin:auto;
+  background:radial-gradient(circle at 32% 28%, #6a6a6a 0%, #1a1a1a 38%, #000 100%);
+  box-shadow:
+    0 1px 1px rgba(0,0,0,.55),
+    0 -1px 0 rgba(255,255,255,.75),
+    inset 0 1px 1px rgba(255,255,255,.35);
+}
+
+#myHand .domino{
+  cursor:grab;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+
+.playable{
+  border-color:#1a9c3a;
+  box-shadow:0 0 6px 2px #1a9c3a, 0 3px 4px rgba(0,0,0,.45);
+}
+
+.dim{
+  opacity:.45;
+}
+
+.lifted{
+  opacity:.25;
+}
+
+.ghost{
+  position:fixed;
+  z-index:50;
+  pointer-events:none;
+  opacity:.95;
+  transform:scale(1.15);
+  box-shadow:0 6px 12px rgba(0,0,0,.45);
+}
+
+.last{
+  box-shadow:0 0 0 3px #e67e00, 0 0 8px 3px #e67e00;
+}
+
+/* مربعات الإفلات: المكان والحجم بيتحددوا من السكربت عند طرف كل ذراع */
+.zone{
+  position:absolute;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  font-size:20px;
+  font-weight:bold;
+  color:#fff;
+  background:rgba(255,255,255,.18);
+  border:2px dashed #ffe98a;
+  border-radius:12px;
+  box-sizing:border-box;
+  z-index:5;
+  pointer-events:none;
+}
+
+.zone.hot{
+  background:rgba(255,233,138,.55);
+  color:#3a2a00;
+}
+
+#info{
+  font-size:17px;
+  font-weight:bold;
+  margin:6px 0;
+}
+
+#log{
+  font-size:14px;
+  color:#444;
+  margin:2px auto;
+  white-space:pre-line;
+  width:min(96vw,560px);
+}
+
+#coach{
+  white-space:pre-line;
+  background:#fffbe6;
+  border:1px solid #d9c27a;
+  border-radius:8px;
+  padding:8px;
+  margin:6px auto;
+  width:min(96vw,560px);
+  box-sizing:border-box;
+  text-align:right;
+  font-size:14px;
+  line-height:1.6;
+}
+
+details{
+  width:min(96vw,560px);
+  margin:6px auto;
+  text-align:right;
+  background:#fff;
+  border:1px solid #ccc;
+  border-radius:8px;
+  padding:6px 10px;
+  box-sizing:border-box;
+  font-size:14px;
+}
+
+summary{
+  font-weight:bold;
+  cursor:pointer;
+}
+
+.mem{
+  margin-top:6px;
+  color:#555;
+}
+
+#counter{
+  margin:4px 0;
+}
+
+.chip{
+  display:inline-block;
+  border:1px solid #999;
+  border-radius:12px;
+  padding:2px 8px;
+  margin:2px;
+  background:#f6f6f6;
+}
+
+.chip.zero{
+  background:#ffd9d9;
+  border-color:#c33;
+}
+
+.chip.one{
+  background:#fff0c4;
+}
+
+#know{
+  margin:6px 0;
+  line-height:1.8;
+}
+
+#hist{
+  margin:4px 0;
+  padding-right:22px;
+  font-size:13px;
+  color:#444;
+}
+
+.tips{
+  padding-right:20px;
+  line-height:1.7;
+}
+
+#overlay{
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  bottom:0;
+  background:rgba(0,0,0,.6);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  z-index:100;
+}
+
+#overlay .box{
+  background:#fff;
+  border-radius:10px;
+  padding:16px;
+  width:85%;
+  max-width:380px;
+  font-size:16px;
+  line-height:1.7;
+}
+
+
+/* ====== تصميم العرض (800×380): السكربت بيلفّه ويكبّره حسب الشاشة ====== */
+html, body{
+  margin:0;
+  padding:0;
+  height:100%;
+  overflow:hidden;
+  background:#f2eee3;
+}
+
+#game{
+  position:fixed;
+  left:0;
+  top:0;
+  width:800px;
+  height:380px;
+  transform-origin:0 0;
+  direction:ltr;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:40px minmax(0,1fr) 66px;
+  grid-template-areas:"strip" "arena" "hand";
+  row-gap:4px;
+  padding:5px 8px;
+  box-sizing:border-box;
+  background:#f2eee3;
+  overflow:hidden;
+}
+
+/* الشريط العلوي: النقط - حجارة زميلك - الأزرار */
+#strip{
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  column-gap:8px;
+}
+#score{
+  direction:rtl;
+  justify-self:start;
+  text-align:right;
+  font-size:12px;
+  line-height:1.4;
+  font-weight:bold;
+  white-space:pre-line;
+  margin:0;
+}
+#bar{
+  justify-self:end;
+  display:flex;
+  gap:4px;
+  direction:rtl;
+}
+#bar button{ padding:5px 8px; font-size:13px; margin:0; }
+
+/* أسماء وحجارة اللاعبين بره الترابيزة */
+.backs{ display:flex; align-items:center; justify-content:center; }
+.backs.row{ flex-direction:row; gap:8px; }
+.backs.col{ flex-direction:column; gap:6px; width:50px; }
+.bk{ display:flex; gap:3px; }
+.backs.col .bk{ flex-direction:column; }
+.backs.row .back{ width:20px; height:32px; }
+.backs.col .back{ width:30px; height:18px; }
+
+.pname{
+  font-size:11px;
+  font-weight:bold;
+  background:#e8dfc8;
+  border:1px solid #bfae85;
+  border-radius:10px;
+  padding:1px 7px;
+  color:#4a3d22;
+  white-space:nowrap;
+  max-width:70px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.backs.col .pname{ max-width:48px; padding:1px 4px; }
+.pname.turn{
+  background:#ffe27a;
+  border-color:#d19a00;
+  box-shadow:0 0 6px #ffcf33;
+}
+
+/* الترابيزة */
+#arena{
+  display:grid;
+  grid-template-columns:50px 1fr 50px;
+  grid-template-areas:"left table right";
+  column-gap:6px;
+  align-items:center;
+  min-height:0;
+  width:100%;
+  margin:0;
+}
+#leftHand{ grid-area:left; }
+#rightHand{ grid-area:right; }
+#table{
+  grid-area:table;
+  justify-self:center;
+  align-self:center;
+  border-width:9px;
+}
+
+/* صف إيدك: اسمك والعداد - حجارتك - الذكر */
+#handRow{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;
+  column-gap:8px;
+}
+#meBox{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:3px;
+  direction:rtl;
+}
+#myTimer{ font-size:16px; font-weight:bold; color:#2b6a2b; min-height:20px; }
+#myTimer.low{ color:#c0171f; animation:blink 1s steps(2) infinite; }
+@keyframes blink{ 50%{ opacity:.35; } }
+#myHand{ width:auto; margin:0; flex-wrap:nowrap; }
+
+/* الأذكار: يمين وشمال مع بعض، كل واحد ياخد حوالي 80% من مساحة جنبه */
+#sideL, #sideR{
+  display:flex;
+  align-items:center;
+  min-width:0;
+  height:100%;
+}
+#sideL{ gap:4px; }
+#sideR{ justify-content:center; }
+#sideL #meBox{ flex:0 0 22%; min-width:50px; align-items:center; }
+#sideL #meBox .pname{ max-width:100%; }
+.zk{
+  direction:rtl;
+  text-align:center;
+  min-width:0;
+  overflow:hidden;
+  white-space:nowrap;
+  font-weight:bold;
+  color:#2b5d34;
+  text-shadow:0 1px 0 #fff;
+  opacity:0;
+  transition:opacity .7s;
+}
+#azkarL{ flex:1; }
+#azkarR{ width:80%; }
+.zk.in{ opacity:.92; }
+.zk span{ display:inline-block; font-size:20px; }
+
+/* رسالة سريعة فوق الترابيزة */
+#log{
+  position:absolute;
+  left:50%;
+  top:54px;
+  transform:translateX(-50%);
+  z-index:30;
+  direction:rtl;
+  background:rgba(30,30,30,.85);
+  color:#fff;
+  font-size:14px;
+  padding:5px 14px;
+  border-radius:14px;
+  pointer-events:none;
+  white-space:nowrap;
+  width:auto;
+  margin:0;
+  opacity:0;
+  transition:opacity .25s;
+}
+#log.show{ opacity:1; }
+
+/* الإعدادات واسم اللاعب */
+#settingsBox{
+  position:absolute;
+  right:8px;
+  top:50px;
+  z-index:60;
+  direction:rtl;
+  background:#fff;
+  border:1px solid #bbb;
+  border-radius:10px;
+  padding:8px 12px;
+  font-size:14px;
+  box-shadow:0 6px 16px rgba(0,0,0,.3);
+}
+#settingsBox label{ display:block; margin:6px 0; }
+#settingsBox input, #settingsBox select{ font-size:14px; padding:3px 6px; }
+#settingsBox button{ padding:5px 12px; font-size:14px; }
+
+
+#game #overlay{ position:absolute; }
+#game .ghost{ position:absolute; }
+
+/* لون الترابيزة الأخضر الفاتح (الأحمر هو الأساسي) */
+#table.green{
+  background-color:#6dbb4a;
+  background-image:
+    radial-gradient(ellipse at center, rgba(255,255,255,.18) 0%, rgba(0,60,0,.16) 100%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.07) 0 2px, rgba(0,70,0,.06) 2px 4px),
+    repeating-linear-gradient(-45deg, rgba(0,70,0,.05) 0 1px, rgba(255,255,255,.05) 1px 3px);
+}
+
+/* دايرتين التحكم في لون الترابيزة */
+.felt{
+  position:absolute;
+  z-index:20;
+  width:18px;
+  height:18px;
+  padding:0;
+  margin:0;
+  box-sizing:border-box;
+  border-radius:50%;
+  border:2px solid #fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.6);
+  cursor:pointer;
+}
+#felt1{ background:#b3202a; }
+#felt2{ background:#6dbb4a; }
+.felt.on{ box-shadow:0 0 0 2px #3a2a00, 0 1px 3px rgba(0,0,0,.6); }
+
+
+/* ====== اللون الأزرق الفاتح (التالت) ====== */
+#table.blue{
+  background-color:#8fd0f2;
+  background-image:
+    radial-gradient(ellipse at center, rgba(255,255,255,.22) 0%, rgba(0,60,110,.16) 100%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.08) 0 2px, rgba(0,70,120,.06) 2px 4px),
+    repeating-linear-gradient(-45deg, rgba(0,70,120,.05) 0 1px, rgba(255,255,255,.05) 1px 3px);
+}
+#felt3{ background:#8fd0f2; }
+.zone{ text-shadow:0 1px 2px rgba(0,0,0,.45), 0 0 3px #fff; }
+
+/* ====== شكل الشاشة: الشريط والأزرار ====== */
+#strip, #arena, #handRow{ min-width:0; }
+#strip{ grid-area:strip; }
+#arena{ grid-area:arena; }
+#handRow{ grid-area:hand; }
+#bar button{ padding:4px 7px; font-size:15px; }
+#bar button.on{ background:#bfe9c1; box-shadow:0 0 0 2px #2b8a3e; }
+.srow{ display:flex; gap:6px; margin:6px 0; }
+.srow button{ flex:1; font-size:13px; padding:5px 6px; }
+#settingsBox input[type=range]{ width:110px; vertical-align:middle; }
+
+/* ====== حجارتك أكبر وأوضح ====== */
+#myHand .domino.vertical{ width:38px; height:62px; }
+#myHand .dot, .ghost .dot{ width:8px; height:8px; }
+#game .ghost.vertical{ width:38px; height:62px; }
+
+/* ====== لوحة التدريب (بتظهر في مستوى التدريب بس) ====== */
+#panel{ display:none; }
+#game.train{
+  grid-template-columns:minmax(0,1fr) 236px;
+  grid-template-areas:"strip panel" "arena panel" "hand panel";
+  column-gap:6px;
+}
+#game.train #panel{
+  display:block;
+  grid-area:panel;
+  overflow-y:auto;
+  overflow-x:hidden;
+  touch-action:pan-y;
+  direction:rtl;
+  text-align:right;
+  background:#fffdf4;
+  border:1px solid #cdbf93;
+  border-radius:8px;
+  padding:6px;
+  font-size:12px;
+  line-height:1.5;
+  box-sizing:border-box;
+}
+#panelHead{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  align-items:stretch;
+  margin-bottom:4px;
+}
+#panelHead #score{ text-align:right; justify-self:auto; font-size:12px; }
+#panelHead #bar{ justify-content:flex-start; flex-wrap:wrap; }
+#panel #info{ font-size:13px; font-weight:bold; margin:4px 0; }
+#panel #hintBtn, #panel #stepBtn{ padding:5px 10px; font-size:13px; margin:2px 0; }
+#panel #coach{
+  width:auto;
+  margin:4px 0;
+  padding:6px;
+  font-size:12px;
+  line-height:1.5;
+  min-height:40px;
+}
+#panel #players{ font-size:12px; margin:4px 0; }
+#panel details{
+  width:auto;
+  margin:4px 0;
+  padding:4px 6px;
+  font-size:12px;
+}
+#panel .chip{ padding:1px 6px; margin:1px; font-size:11px; }
+#panel #hist{ font-size:11px; padding-right:18px; }
+
+/* ====== القائمة الرئيسية ====== */
+#menu{
+  position:absolute;
+  left:0;
+  top:0;
+  right:0;
+  bottom:0;
+  z-index:130;
+  overflow:hidden;
+  direction:rtl;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:
+    radial-gradient(ellipse at center, #2f8f55 0%, #145a33 75%, #0d3d23 100%);
+}
+#menuDeco{ position:absolute; left:0; top:0; right:0; bottom:0; pointer-events:none; }
+#menuDeco .domino{ opacity:.95; box-shadow:0 6px 10px rgba(0,0,0,.45); }
+#menu .mbox{
+  position:relative;
+  width:min(470px, 62%);
+  box-sizing:border-box;
+  background:rgba(255,253,244,.96);
+  border:3px solid #d9b57c;
+  border-radius:14px;
+  padding:8px 14px 10px;
+  text-align:center;
+  box-shadow:0 8px 22px rgba(0,0,0,.5);
+}
+#menu .mtitle{ font-size:22px; font-weight:bold; color:#14502c; margin:0 0 4px; }
+#menu .mname{ display:block; font-size:14px; margin:2px 0; }
+#menu .mname input{ font-size:15px; padding:3px 8px; width:150px; text-align:center; }
+#menu .mlabel{ font-size:12px; font-weight:bold; color:#6b5a38; margin:5px 0 2px; }
+#menu .mrow{ display:flex; gap:6px; }
+#menu .opt{
+  flex:1;
+  margin:0;
+  padding:4px 4px;
+  font-size:15px;
+  font-weight:bold;
+  background:#f1ead4;
+  border:2px solid #cdbf93;
+  border-radius:9px;
+  color:#3a3220;
+  line-height:1.25;
+}
+#menu .opt small{ display:block; font-size:10px; font-weight:normal; color:#6b5a38; }
+#menu .opt.sel{ background:#c9efc9; border-color:#1f8a3b; box-shadow:0 0 0 2px #1f8a3b; }
+#menu .mnote{ font-size:13px; color:#14502c; margin:6px 0 0; }
+#menu .mnote.sadaqa{ font-size:15px; font-weight:bold; color:#7a2b00; margin:3px 0 0; }
+#startBtn{
+  margin:8px 0 0;
+  padding:7px 40px;
+  font-size:22px;
+  font-weight:bold;
+  color:#fff;
+  background:linear-gradient(#3fbf5f,#1f8a3b);
+  border:2px solid #14602a;
+  border-radius:12px;
+  box-shadow:0 3px 6px rgba(0,0,0,.4);
+}
+
+#game.train #meBox{ display:none; }
+
+/* نص ملخص الجولة عربي من اليمين */
+#overlay .box{ direction:rtl; text-align:center; }
+
+.pname.stockchip{ background:#d6ecf7; border-color:#7fb4d1; color:#1d4a63; }
+
+/* اسم المكان في الصفحة الأولى */
+#menu .mtitle{ direction:ltr; line-height:1.1; margin:0 0 4px; }
+#menu .mtitle span{ display:block; font-family:Georgia,"Times New Roman",serif; color:#14502c; }
+#menu .mtitle .en1{ font-size:26px; font-weight:bold; letter-spacing:.5px; }
+#menu .mtitle .en2{ font-size:16px; font-style:italic; color:#7a4a1c; }
+
+/* الأزرق أغمق */
+#table.blue{
+  background-color:#2f78b8;
+  background-image:
+    radial-gradient(ellipse at center, rgba(255,255,255,.16) 0%, rgba(0,30,70,.28) 100%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.06) 0 2px, rgba(0,30,80,.08) 2px 4px),
+    repeating-linear-gradient(-45deg, rgba(0,30,80,.06) 0 1px, rgba(255,255,255,.04) 1px 3px);
+}
+#felt3{ background:#2f78b8; }
+
+</style>
+<script>
+// بيعرض أي خطأ جافاسكريبت على الشاشة (للتشخيص)
+window.addEventListener("error", function (e) {
+  var box = document.getElementById("errBox");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "errBox";
+    box.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:999;background:#b00020;color:#fff;" +
+      "padding:8px;font:13px/1.5 monospace;direction:ltr;text-align:left;white-space:pre-wrap";
+    document.addEventListener("DOMContentLoaded", function () { document.body.appendChild(box); });
+    if (document.body) document.body.appendChild(box);
+  }
+  var f = (e.filename || "").split("/").pop();
+  box.textContent += "خطأ: " + e.message + "\nالملف: " + (f || "?") + "  سطر: " + e.lineno + "  عمود: " + e.colno + "\n\n";
+});
+</script>
+</head>
+<body>
+
+<div id="game">
+
+  <div id="strip">
+    <div id="score"></div>
+    <div id="topHand" class="backs row"></div>
+    <div id="bar">
+      <button id="newMatchBtn" title="لعبة جديدة">🎲</button>
+      <button id="passBtn">⏭ جلي</button>
+      <button id="homeBtn" title="القائمة الرئيسية">🏠</button>
+      <button id="radioBtn" title="إذاعة القرآن الكريم">📻</button>
+      <button id="muteBtn" title="أصوات اللعب">🔊</button>
+      <button id="settingsBtn" title="الإعدادات">⚙</button>
+    </div>
+  </div>
+
+  <div id="arena">
+    <div id="leftHand" class="backs col"></div>
+    <div id="table"></div>
+    <div id="rightHand" class="backs col"></div>
+  </div>
+
+  <div id="handRow">
+    <div id="sideL">
+      <div id="meBox">
+        <span id="myName" class="pname"></span>
+        <span id="myTimer"></span>
+      </div>
+      <div id="azkarL" class="zk"><span></span></div>
+    </div>
+    <div id="myHand"></div>
+    <div id="sideR">
+      <div id="azkarR" class="zk"><span></span></div>
+    </div>
+  </div>
+
+  <div id="log"></div>
+
+  <button id="felt1" class="felt" title="ترابيزة حمرا"></button>
+  <button id="felt2" class="felt" title="ترابيزة خضرا"></button>
+  <button id="felt3" class="felt" title="ترابيزة زرقا فاتحة"></button>
+
+  <div id="settingsBox" class="hidden">
+    <label>اسمك: <input id="setName" type="text" maxlength="12"></label>
+    <label>سرعة اللاعبين:
+      <select id="speed">
+        <option value="2500">بطيء</option>
+        <option value="1500" selected>عادي</option>
+        <option value="700">سريع</option>
+      </select>
+    </label>
+    <label>الإذاعة:
+      <select id="setRadio">
+        <option value="0">إذاعة 1</option>
+        <option value="1">إذاعة 2</option>
+      </select>
+    </label>
+    <label>صوت الإذاعة: <input id="setVol" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+    <label><input id="setAuto" type="checkbox" checked> تدوير تلقائي بالحساس</label>
+    <div class="srow">
+      <button id="rotBtn">🔄 قلب الشاشة</button>
+      <button id="fsBtn">⛶ ملء الشاشة</button>
+    </div>
+    <button id="setClose">تمام</button>
+  </div>
+
+  <div id="menu">
+    <div id="menuDeco"></div>
+    <div class="mbox">
+      <div class="mtitle"><span class="en1">Anas &amp; Adam</span><span class="en2">Domino café</span></div>
+      <label class="mname">اسمك: <input id="nameInput" type="text" maxlength="12" placeholder="مثلاً: ahmed" autocomplete="off"></label>
+      <div class="mlabel">نوع اللعب</div>
+      <div class="mrow" id="modeRow">
+        <button class="opt" data-mode="duo">👥 زوجي<small>2 ضد 2 · لحد 250</small></button>
+        <button class="opt" data-mode="solo">🧑 فردي<small>1 ضد 1 · لحد 210</small></button>
+      </div>
+      <div class="mlabel">المستوى</div>
+      <div class="mrow" id="levelRow">
+        <button class="opt" data-level="train">🎓 تدريب<small>ترابيزة أصغر + نصيحة وتحليل</small></button>
+        <button class="opt" data-level="mid">⚔️ متوسط<small>ترابيزة كبيرة</small></button>
+        <button class="opt" data-level="pro">🏆 محترف<small>ذكاء أقوى</small></button>
+      </div>
+      <div class="mnote">📻 اللعبة فيها إذاعة القرآن الكريم وأذكار</div>
+      <div class="mnote sadaqa">🤲 صدقة جارية لوالدي، أرجو الدعاء له</div>
+      <button id="startBtn">ابدأ</button>
+    </div>
+  </div>
+
+  <div id="overlay" class="hidden">
+    <div class="box">
+      <div id="overlayText"></div>
+      <button id="nextRoundBtn">▶ جولة جديدة</button>
+    </div>
+  </div>
+
+  <!-- لوحة التدريب (بتظهر في مستوى التدريب بس) -->
+  <div id="panel">
+    <div id="panelHead"></div>
+    <p id="info"></p>
+    <button id="hintBtn">💡 نصيحة</button>
+    <button id="stepBtn" class="hidden">▶ التالي</button>
+    <div id="coach"></div>
+    <div id="players"></div>
+    <details open>
+      <summary>📋 ذاكرة اللعب</summary>
+      <div class="mem">المتبقي برا إيدك من كل رقم (من 7 حجارة):</div>
+      <div id="counter"></div>
+      <div id="know"></div>
+      <ol id="hist"></ol>
+    </details>
+  </div>
+
+  <audio id="radio" preload="none"></audio>
+
+</div>
+
+<script>
+// ====== إعدادات ======
+const MUST_START_WITH_66 = true;   // أول جولة لازم تبدأ بدبل 6-6
+let TURN_SECONDS = 30;             // وقت دورك بالثواني
+let turnTick = null;
+let turnLeft = 30;
+let TARGET = 250;                // الفورة لحد كام نقطة
+const NAMES = ["أنت", "PC 1", "PC 2", "PC 3"];   // [0] بيتغير باسمك. PC 1 يمينك، PC 2 زميلك، PC 3 شمالك
+// الفريق: اللاعب 0 و 2 = احنا ، اللاعب 1 و 3 = هما
+
+// مقاسات الترابيزة (منطقية، وبتتصغر حسب الشاشة)
+const BW = 720;     // عرض الترابيزة (مستطيلة)
+const BH = 290;     // ارتفاع الترابيزة
+const SIDE = 0;     // (الحجارة المقلوبة بقت بره الترابيزة)
+const TOP = 0;
+const GAP = 2;      // المسافة بين الحجارة
+const PAD = 6;      // هامش من الحافة
+const RES = 58;     // مسافة محجوزة للف عند الحافة
+const ZS = 76;      // حجم مربع الإفلات اللي بيظهر عند طرف السلسلة
+
+const $ = id => document.getElementById(id);
+const handEl = $("myHand");
+const tableEl = $("table");
+const infoEl = $("info");
+const logEl = $("log");
+const coachEl = $("coach");
+const scoreEl = $("score");
+const countsEl = $("players");
+const counterEl = $("counter");
+const knowEl = $("know");
+const histEl = $("hist");
+const passBtn = $("passBtn");
+const hintBtn = $("hintBtn");
+const stepBtn = $("stepBtn");
+const speedEl = $("speed");
+const overlay = $("overlay");
+const overlayText = $("overlayText");
+const nextBtn = $("nextRoundBtn");
+const gameEl = $("game");
+const rotBtn = $("rotBtn");
+const timerEl = $("myTimer");
+
+let hands = [[], [], [], []];
+let chain = [];            // كل عنصر {a: القيمة الشمال, b: القيمة اليمين}
+let leftCount = 0;         // عدد الحجارة اللي على شمال حجر النص
+let turn = 0;
+let passCount = 0;
+let roundOver = true;
+let matchOver = false;
+let mustSix = false;
+let firstRoundOfMatch = true;
+let starter = 0;
+let scoreUs = 0;
+let scoreThem = 0;
+let aiTimer = null;
+let lastTile = null;
+let history = [];
+let missing = [new Set(), new Set(), new Set(), new Set()];
+let exposedCount = [[], [], [], []];
+let drag = null;
+
+// ====== نوع اللعب والمستوى ======
+let gameMode = "duo";    // duo = زوجي (2 ضد 2) ، solo = فردي (1 ضد 1)
+let level = "mid";       // train = تدريب ، mid = متوسط ، pro = محترف
+let autoPassTimer = null;
+let stock = [];          // الفردي: الـ14 حجر اللي برا (للسحب لما حد يجلّي)
+
+// بيسجّل إن اللاعب معندوش الرقمين المفتوحين دلوقتي (جلّى أو اضطر يسحب)
+function noteMissing(p) {
+  if (!chain.length) return;
+  missing[p].add(chain[0].a);
+  missing[p].add(chain[chain.length - 1].b);
+}
+
+// سحب حجر من المخزن (فردي بس)
+function drawFor(p) {
+  if (!stock.length) return null;
+  const t = stock.pop();
+  hands[p].push(t);
+  if (p === 0) hands[0].sort((x, y) => (y[0] + y[1]) - (x[0] + x[1]));
+  history.push(NAMES[p] + " سحب من المخزن");
+  sfxDraw();
+  return t;
+}
+
+// قفلة حقيقية: مفيش حجر مع حد ولا في المخزن يقدر يتلعب
+function isBlocked() {
+  if (!chain.length) return false;
+  const all = [].concat(hands[0], hands[2], stock);
+  return !all.some(canPlay);
+}
+
+function isSolo() { return gameMode === "solo"; }
+function activePlayers() { return isSolo() ? [0, 2] : [0, 1, 2, 3]; }
+function nextPlayer(p) { return isSolo() ? (p === 0 ? 2 : 0) : (p + 1) % 4; }
+function teamOf(p) { return isSolo() ? (p === 0 ? 0 : 1) : p % 2; }
+
+// ====== العرض بالعرض: اللعبة بتتصمم على 800×400 وبتتلف وتتكبّر على حسب الشاشة ======
+const MINW = 800;   // أقل مساحة محتاجها التصميم
+let DW = MINW;
+const MINH = 380;
+let DH = MINH;
+let flipRot = false;                       // اتجاه اللف لو الموبايل واقف
+let view = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+try { flipRot = localStorage.getItem("flipRot") === "1"; } catch (err) { /* مفيش مشكلة */ }
+let tieNext = false;       // القفلة الأخيرة اتعادلت: الجولة الجاية يبدأها صاحب دبل 6-6
+
+// مكان الطرفين الحقيقيين للسلسلة على الترابيزة (بإحداثيات الترابيزة المنطقية)
+let boardEl = null;
+let boardF = 1;                 // معامل تصغير السلسلة لو طالت أوي
+let boardT = { x: 0, y: 0 };    // إزاحة السلسلة جوه الترابيزة
+let armEnds = { L: null, R: null };
+
+// ====== النقط ======
+const DOTS = {
+  0: [],
+  1: [4],
+  2: [0, 8],
+  3: [0, 4, 8],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8]
+};
+const SIX_V = [0, 1, 2, 6, 7, 8];  // حجر واقف
+const SIX_H = [0, 2, 3, 5, 6, 8];  // حجر نايم
+
+function makeHalf(n, dir) {
+  const half = document.createElement("div");
+  half.className = "half";
+  const list = n === 6 ? (dir === "vertical" ? SIX_V : SIX_H) : DOTS[n];
+  for (let i = 0; i < 9; i++) {
+    const s = document.createElement("span");
+    if (list.includes(i)) s.className = "dot";
+    half.appendChild(s);
+  }
+  return half;
+}
+
+function createDomino(x, y, dir) {
+  const d = document.createElement("div");
+  d.className = "domino " + dir;
+  d.appendChild(makeHalf(x, dir));
+  const line = document.createElement("div");
+  line.className = "line";
+  d.appendChild(line);
+  d.appendChild(makeHalf(y, dir));
+  return d;
+}
+
+// ====== قواعد اللعب ======
+function pips(h) {
+  return h.reduce((s, t) => s + t[0] + t[1], 0);
+}
+
+function canPlay(s) {
+  if (!chain.length) {
+    return mustSix ? (s[0] === 6 && s[1] === 6) : true;
+  }
+  const L = chain[0].a;
+  const R = chain[chain.length - 1].b;
+  return s[0] === L || s[1] === L || s[0] === R || s[1] === R;
+}
+
+function playableSides(s) {
+  if (!chain.length) return ["R"];
+  const sides = [];
+  const L = chain[0].a;
+  const R = chain[chain.length - 1].b;
+  if (s[0] === L || s[1] === L) sides.push("L");
+  if (s[0] === R || s[1] === R) sides.push("R");
+  return sides;
+}
+
+// الأطراف المفتوحة بعد ما الحجر ينزل
+function endsAfter(s, side) {
+  if (!chain.length) return [s[0], s[1]];
+  const L = chain[0].a;
+  const R = chain[chain.length - 1].b;
+  if (side === "L") return [s[0] === L ? s[1] : s[0], R];
+  return [L, s[0] === R ? s[1] : s[0]];
+}
+
+// كام حجر فيه الرقم v لسه مظهرش (مش على الترابيزة ومش في إيد p)
+function unseenCount(v, p) {
+  let c = 0;
+  chain.forEach(t => { if (t.a === v || t.b === v) c++; });
+  hands[p].forEach(t => { if (t[0] === v || t[1] === v) c++; });
+  return 7 - c;
+}
+
+function place(p, s, side, reason) {
+  // معلومة: الرقم اللي اللاعب فتحه
+  if (chain.length) {
+    const e0 = endsAfter(s, side);
+    exposedCount[p][side === "L" ? e0[0] : e0[1]]++;
+  }
+
+  hands[p].splice(hands[p].indexOf(s), 1);
+
+  if (!chain.length) {
+    chain.push({ a: s[0], b: s[1] });
+    leftCount = 0;
+    lastTile = chain[0];
+  } else if (side === "L") {
+    const e = chain[0].a;
+    chain.unshift(s[1] === e ? { a: s[0], b: s[1] } : { a: s[1], b: s[0] });
+    leftCount++;
+    lastTile = chain[0];
+  } else {
+    const e = chain[chain.length - 1].b;
+    chain.push(s[0] === e ? { a: s[0], b: s[1] } : { a: s[1], b: s[0] });
+    lastTile = chain[chain.length - 1];
+  }
+
+  mustSix = false;
+  passCount = 0;
+  history.push(NAMES[p] + " لعب " + s[0] + "-" + s[1]);
+  sfxPlace(s[0] === s[1]);
+  if (level === "train" && reason) {
+    coach(NAMES[p] + " لعب " + s[0] + "-" + s[1] + "\nالسبب:\n" + reason);
+  }
+  renderTable();
+
+  if (!hands[p].length) {
+    endRound(p, "out");
+    return;
+  }
+  if (isSolo() && isBlocked()) {
+    endRound(null, "block");
+    return;
+  }
+  nextTurn();
+}
+
+function doPass(p) {
+  let extra = "";
+  if (chain.length) {
+    const L = chain[0].a;
+    const R = chain[chain.length - 1].b;
+    missing[p].add(L);
+    missing[p].add(R);
+    extra = " ← معندوش " + L + (L !== R ? " ولا " + R : "");
+  }
+  passCount++;
+  history.push(NAMES[p] + " جلّى" + extra);
+  log(NAMES[p] + " جلّى");
+  sfxPass();
+  if (isSolo() ? isBlocked() : passCount >= 4) {
+    endRound(null, "block");
+    return;
+  }
+  nextTurn();
+}
+
+function nextTurn() {
+  turn = nextPlayer(turn);
+  updateUI();
+  if (turn !== 0) {
+    stopTurnTimer();
+    scheduleAI();
+  } else {
+    onMyTurn();
+  }
+}
+
+// دورك: شغّل العدّاد، ولو معاكش حجر يتلعب بتتعدّى تلقائيًا من غير ما تستنى
+function onMyTurn() {
+  startTurnTimer();
+  checkAutoPass();
+}
+
+function checkAutoPass() {
+  clearTimeout(autoPassTimer);
+  if (roundOver || turn !== 0 || hands[0].some(canPlay)) return;
+  // فردي: لو المخزن فيه حجارة بتسحب منه لحد ما يجيلك حجر يتلعب
+  if (isSolo() && stock.length) {
+    stopTurnTimer();
+    autoPassTimer = setTimeout(function () {
+      if (roundOver || turn !== 0 || hands[0].some(canPlay)) return;
+      if (!stock.length) { checkAutoPass(); return; }
+      noteMissing(0);
+      drawFor(0);
+      log("سحبت حجر من المخزن");
+      updateUI();
+      if (hands[0].some(canPlay)) startTurnTimer();
+      else checkAutoPass();
+    }, 900);
+    return;
+  }
+  autoPassTimer = setTimeout(function () {
+    if (roundOver || turn !== 0 || hands[0].some(canPlay)) return;
+    stopTurnTimer();
+    cleanupDrag();
+    doPass(0);
+    log("معاكش حجر يتلعب: جلّيت تلقائيًا");
+  }, 1200);
+}
+
+// ====== وقت اللعب: 30 ثانية لدورك ======
+function showTimer() {
+  if (!timerEl) return;
+  const on = turn === 0 && !roundOver && turnTick !== null;
+  timerEl.textContent = on ? "⏱ " + turnLeft : "";
+  timerEl.classList.toggle("low", on && turnLeft <= 10);
+}
+
+function stopTurnTimer() {
+  clearInterval(turnTick);
+  turnTick = null;
+  showTimer();
+}
+
+function startTurnTimer() {
+  stopTurnTimer();
+  if (roundOver || turn !== 0) return;
+  if (level === "train") return;       // التدريب من غير وقت
+  turnLeft = TURN_SECONDS;
+  turnTick = setInterval(function () {
+    turnLeft--;
+    if (turnLeft <= 0) {
+      stopTurnTimer();
+      autoPlayMine();
+      return;
+    }
+    if (turnLeft <= 5) sfxBeep();
+    showTimer();
+  }, 1000);
+  showTimer();
+}
+
+// الوقت خلص: الكمبيوتر يلعب مكانك، ولو معاكش حجر يتلعب بتتعدّى (جلّى)
+function autoPlayMine() {
+  if (roundOver || turn !== 0) return;
+  cleanupDrag();
+  const list = evalMoves(0, true);
+  if (!list.length) {
+    if (isSolo() && stock.length) { checkAutoPass(); return; }
+    doPass(0);
+    log("الوقت خلص: " + NAMES[0] + " جلّى");
+    return;
+  }
+  const m = list[0];
+  place(0, m.s, m.side, "");
+  log("الوقت خلص: الكمبيوتر لعب مكانك");
+}
+
+// ====== سرعة الخصوم ======
+function aiDelay() {
+  return parseInt(speedEl.value, 10);
+}
+
+function scheduleAI() {
+  clearTimeout(aiTimer);
+  const ms = aiDelay();
+  if (ms === 0) {
+    stepBtn.classList.remove("hidden");
+  } else {
+    stepBtn.classList.add("hidden");
+    aiTimer = setTimeout(aiPlay, ms);
+  }
+}
+
+stepBtn.onclick = function () {
+  stepBtn.classList.add("hidden");
+  aiPlay();
+};
+
+speedEl.onchange = function () {
+  if (!roundOver && turn !== 0) {
+    clearTimeout(aiTimer);
+    stepBtn.classList.add("hidden");
+    scheduleAI();
+  }
+};
+
+// ====== المدرب: تقييم الحركات ======
+// احتمال إن اللاعب q معاه حجر فيه الرقم v (من وجهة نظر اللاعب me)
+function playProb(q, v, me) {
+  if (missing[q].has(v)) return 0;
+  const n = hands[q].length;
+  if (!n) return 0;
+  const u = unseenCount(v, me);
+  if (u <= 0) return 0;
+  let tot = 0;
+  if (isSolo()) {
+    tot = 28 - chain.length - hands[me].length;   // إيد الخصم + الحجارة اللي ما اتوزعتش
+  } else {
+    [0, 1, 2, 3].forEach(x => {
+      if (x !== me && !missing[x].has(v)) tot += hands[x].length;
+    });
+  }
+  if (!tot) return 0;
+  const share = n / tot;
+  return 1 - Math.pow(1 - share, u);
+}
+
+function evalMoves(p, pro) {
+  const list = [];
+  hands[p].forEach(s => {
+    if (!canPlay(s)) return;
+    playableSides(s).forEach(side => list.push(scoreMove(p, s, side, pro)));
+  });
+  list.sort((x, y) => y.score - x.score);
+  return list;
+}
+
+function scoreMove(p, s, side, pro) {
+  const solo = isSolo();
+  const par = solo ? -1 : (p + 2) % 4;
+  const nx = solo ? (p === 0 ? 2 : 0) : (p + 1) % 4;
+  const ox = solo ? -1 : (p + 3) % 4;
+  const e = endsAfter(s, side);
+  const rest = hands[p].filter(t => t !== s);
+  const hw = p === 0 ? "إيدك" : "إيده";
+
+  if (!rest.length) {
+    return { s: s, side: side, score: 1000, good: ["بتخلّص ورقك وتكسب الجولة"], bad: [], ends: e };
+  }
+
+  const oppMin = ox >= 0 ? Math.min(hands[nx].length, hands[ox].length) : hands[nx].length;
+  const wOpp = oppMin <= 2 ? 1.6 : 1;
+  const wPar = par >= 0 && hands[par].length <= 2 ? 1.6 : 1;
+  let score = 0;
+  const good = [];
+  const bad = [];
+  let own = 0;
+
+  Array.from(new Set(e)).forEach(v => {
+    // الخصوم
+    if (missing[nx].has(v)) {
+      score += 4 * wOpp;
+      good.push("جلّى على " + v + " (" + NAMES[nx] + ") يعني غالباً هيجلّي تاني");
+    }
+    if (ox >= 0 && missing[ox].has(v)) {
+      score += 3 * wOpp;
+      good.push("جلّى على " + v + " (" + NAMES[ox] + ") يعني غالباً هيجلّي تاني");
+    }
+    if (exposedCount[nx][v] > 0 || (ox >= 0 && exposedCount[ox][v] > 0)) {
+      score -= 1;
+      bad.push("الخصم فتح " + v + " قبل كده، غالباً معاه منه");
+    }
+    // الزميل
+    if (par >= 0) {
+      if (missing[par].has(v)) {
+        score -= 4 * wPar;
+        bad.push("جلّى على " + v + " (" + NAMES[par] + ") وبتسيبه مفتوح عليه");
+      }
+      if (exposedCount[par][v] > 0) {
+        score += 1.5 * wPar;
+        good.push(NAMES[par] + " فتح " + v + " قبل كده، غالباً معاه منه");
+      }
+    }
+    // إيدي
+    const cnt = rest.filter(t => t[0] === v || t[1] === v).length;
+    own += cnt;
+    score += cnt * 1.2;
+    if (cnt > 0) good.push("في " + hw + " " + cnt + " حجر تكمل بيهم على " + v);
+    // الحجارة المتبقية
+    const u = unseenCount(v, p);
+    if (u === 0 && cnt > 0) {
+      score += 2;
+      good.push("رقم " + v + " خلص برا " + hw + "، يعني بتاعك لوحدك");
+    } else if (u === 1 && cnt === 0) {
+      score += 1;
+      good.push("باقي حجر واحد بس فيه " + v + " برا " + hw);
+    }
+  });
+
+  // مستوى محترف: حساب احتمالات مين معاه إيه
+  if (pro) {
+    Array.from(new Set(e)).forEach(v => {
+      const pn = playProb(nx, v, p);
+      const po = ox >= 0 ? playProb(ox, v, p) : pn;
+      score += 2.5 * (1 - pn) * wOpp + 1.5 * (1 - po) * wOpp;
+      if (par >= 0) {
+        const pp = playProb(par, v, p);
+        score += 2 * pp * wPar;
+        if (pp < 0.3 && !missing[par].has(v)) {
+          bad.push("الشريك (" + NAMES[par] + ") غالباً معندوش " + v + " فهتصعّب عليه");
+        }
+      }
+      if (pn < 0.3 && !missing[nx].has(v)) {
+        good.push("الخصم اللي بعدك (" + NAMES[nx] + ") غالباً معندوش " + v + " فهيجلّي");
+      }
+    });
+  }
+
+  if (own === 0) {
+    score -= 2;
+    bad.push("مش هيفضل في " + hw + " حجر يكمل على الأطراف دي");
+  }
+  if (s[0] === s[1] && rest.length > 2) {
+    score += 1.2;
+    good.push("بتخلص من دبل (صعب يتلعب بعدين)");
+  }
+  const sum = s[0] + s[1];
+  score += sum * 0.15;
+  if (sum >= 9) good.push("بتخلص من حجر تقيل (" + sum + " نقطة)");
+
+  return { s: s, side: side, score: score, good: good, bad: bad, ends: e };
+}
+
+function explain(m) {
+  let t = "";
+  m.good.forEach(x => { t += "✔ " + x + "\n"; });
+  m.bad.forEach(x => { t += "✖ " + x + "\n"; });
+  return t.trim() || "لعبة عادية";
+}
+
+function fmt(m) {
+  return m.s[0] + "-" + m.s[1] +
+    (chain.length ? (m.side === "L" ? " على الشمال" : " على اليمين") : "");
+}
+
+function planText(p) {
+  if (isSolo()) {
+    const opp = p === 0 ? 2 : 0;
+    if (hands[opp].length <= 2) {
+      return "⚠️ خصمك قرّب يخلّص: قفل عليه أرقامه أو خلّيه يجلّي.";
+    }
+    if (hands[p].length <= 2) {
+      return "🎯 أنت قرّبت تخلّص: خلّص ورقك.";
+    }
+    return "⚖️ لسه بدري: خلّص من الحجارة التقيلة والدبل الأول، وركّز على الأرقام اللي خصمك جلّى عليها.";
+  }
+  const par = (p + 2) % 4;
+  const nx = (p + 1) % 4;
+  const ox = (p + 3) % 4;
+  if (hands[par].length <= 2) {
+    return "🤝 زميلك قرّب يخلّص (" + hands[par].length + " حجر): ساعده. متسيبش له طرف جلّى عليه وافتح له أرقامه.";
+  }
+  if (hands[p].length <= 2) {
+    return "🎯 أنت قرّبت تخلّص: العب لنفسك وخلّص ورقك.";
+  }
+  if (Math.min(hands[nx].length, hands[ox].length) <= 2) {
+    return "⚠️ خصم قرّب يخلّص: قفل عليه أرقامه أو خلّيه يجلّي.";
+  }
+  return "⚖️ لسه بدري: العب لنفسك بس متقفلش على زميلك، وركّز مين جلّى على إيه.";
+}
+
+function coach(msg) {
+  coachEl.textContent = msg;
+}
+
+function showAdvice() {
+  if (turn !== 0 || roundOver) return;
+  const list = evalMoves(0, true);
+  if (!list.length) {
+    coach("💡 مفيش عندك حجر يتلعب، اضغط جلي.\nوخد بالك: الخصوم هيعرفوا إنك معندكش الأرقام المفتوحة.");
+    return;
+  }
+  const b = list[0];
+  coach("💡 " + planText(0) + "\n\nالأحسن: " + fmt(b) + "\n" + explain(b));
+}
+
+hintBtn.onclick = showAdvice;
+
+// ====== الكمبيوتر ======
+// اختيار حركة الكمبيوتر حسب المستوى (زميلك بيلعب محترف دايماً)
+function aiChoose(p) {
+  const lvl = level === "train" ? "easy" : level;
+  if ((!isSolo() && p === 2) || lvl === "pro") {
+    const l = evalMoves(p, true);
+    return l[0] || null;
+  }
+  const list = evalMoves(p, false);
+  if (!list.length) return null;
+  if (lvl === "easy") {
+    // عادي: غالباً بيلعب عشوائي، ساعات بيخلص من أتقل حجر
+    if (Math.random() < 0.6) return list[Math.floor(Math.random() * list.length)];
+    list.sort((x, y) => (y.s[0] + y.s[1]) - (x.s[0] + x.s[1]));
+    return list[0];
+  }
+  // متوسط: نفس التقييم بس بيغلط أحياناً
+  list.forEach(m => { m.score += (Math.random() - 0.5) * 3; });
+  list.sort((x, y) => y.score - x.score);
+  return list[0];
+}
+
+function aiPlay() {
+  stepBtn.classList.add("hidden");
+  if (roundOver) return;
+  const p = turn;
+  if (isSolo()) {
+    let drawn = 0;
+    while (!hands[p].some(canPlay) && stock.length) {
+      if (!drawn) noteMissing(p);
+      drawFor(p);
+      drawn++;
+    }
+    if (drawn) log(NAMES[p] + " سحب " + drawn + (drawn === 1 ? " حجر" : " حجارة") + " من المخزن");
+  }
+  const m = aiChoose(p);
+  if (!m) {
+    doPass(p);
+    return;
+  }
+  place(p, m.s, m.side, (!isSolo() && p === 2) ? explain(m) : "");
+}
+
+// ====== اللاعب (أنت): سحب وإفلات ======
+function playMine(s, side) {
+  const list = evalMoves(0, true);
+  const chosen = list.find(m => m.s === s && m.side === side);
+  const best = list[0];
+  let msg = "";
+  if (chosen && best) {
+    if (chosen.score >= best.score - 1) {
+      msg = "✅ لعبة كويسة: " + fmt(chosen) + "\n" + explain(chosen);
+    } else {
+      msg = "⚠️ لعبت " + fmt(chosen) + "\n" + explain(chosen) +
+        "\n\n👈 الأحسن كان " + fmt(best) + "\n" + explain(best);
+    }
+  }
+  place(0, s, side, "");
+  coach(msg);
+}
+
+function startDrag(e, s, el) {
+  if (turn !== 0 || roundOver || drag) return;
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  if (!canPlay(s)) {
+    log(mustSix && !chain.length ? "لازم تبدأ بدبل 6-6" : "الحجر ده مينفعش، اختار حجر أخضر");
+    return;
+  }
+  e.preventDefault();
+
+  const ghost = createDomino(s[0], s[1], "vertical");
+  ghost.classList.add("ghost");
+  gameEl.appendChild(ghost);
+
+  drag = {
+    s: s,
+    el: el,
+    ghost: ghost,
+    sides: playableSides(s),
+    offY: e.pointerType === "touch" ? 45 : 0,
+    sx: e.clientX,
+    sy: e.clientY,
+    zL: null,
+    zR: null,
+    zF: null
+  };
+  el.classList.add("lifted");
+  showZones();
+  moveDrag(e);
+
+  window.addEventListener("pointermove", moveDrag);
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", cancelDrag);
+}
+
+// بيرسم مربعات الإفلات عند الطرفين الحقيقيين للسلسلة (مش نص الترابيزة)
+function showZones() {
+  hideZones();
+  if (!boardEl) return;
+
+  const mk = (cls, txt, box) => {
+    const z = document.createElement("div");
+    z.className = "zone " + cls;
+    z.textContent = txt;
+    const st = z.style;
+    st.position = "absolute";
+    st.boxSizing = "border-box";
+    st.right = "auto";
+    st.bottom = "auto";
+    st.transform = "none";
+    st.zIndex = "5";
+    st.display = "flex";
+    st.alignItems = "center";
+    st.justifyContent = "center";
+    st.textAlign = "center";
+    st.left = (box.x - box.w / 2) + "px";
+    st.top = (box.y - box.h / 2) + "px";
+    st.width = box.w + "px";
+    st.height = box.h + "px";
+    boardEl.appendChild(z);
+    return z;
+  };
+
+  if (!chain.length) {
+    drag.zF = mk("zf", "انزل هنا", { x: BW / 2, y: BH / 2, w: BW, h: BH });
+    return;
+  }
+
+  if (drag.sides.length === 2) {
+    drag.zL = mk("zl", "شمال", { x: armEnds.L.x, y: armEnds.L.y, w: ZS, h: ZS });
+    drag.zR = mk("zr", "يمين", { x: armEnds.R.x, y: armEnds.R.y, w: ZS, h: ZS });
+  } else {
+    const sd = drag.sides[0];
+    const end = armEnds[sd];
+    drag.zF = mk("zf", sd === "L" ? "شمال" : "يمين", { x: end.x, y: end.y, w: ZS, h: ZS });
+  }
+}
+
+function hideZones() {
+  tableEl.querySelectorAll(".zone").forEach(z => z.remove());
+}
+
+// بيحدد الجهة: الأقرب لمكان الإفلات بين الطرفين الحقيقيين
+// cx, cy هنا إحداثيات اللعبة نفسها (بعد اللف والتكبير)، مش إحداثيات الشاشة
+function dropSide(cx, cy) {
+  const tl = tableEl.offsetLeft;
+  const tt = tableEl.offsetTop;
+  if (cx < tl || cx > tl + tableEl.offsetWidth || cy < tt || cy > tt + tableEl.offsetHeight) return null;
+  if (drag.sides.length === 1) return drag.sides[0];
+
+  const k = tableEl.clientWidth / BW;
+  const tx = (cx - tl - tableEl.clientLeft) / k;
+  const ty = (cy - tt - tableEl.clientTop) / k;
+  const x = (tx - boardT.x) / boardF;     // نفس إحداثيات الحجارة على لوح الترابيزة
+  const y = (ty - boardT.y) / boardF;
+  const dl = armEnds.L ? Math.hypot(x - armEnds.L.x, y - armEnds.L.y) : Infinity;
+  const dr = armEnds.R ? Math.hypot(x - armEnds.R.x, y - armEnds.R.y) : Infinity;
+  return dl <= dr ? "L" : "R";
+}
+
+function moveDrag(e) {
+  if (!drag) return;
+  const p = toLogical(e.clientX, e.clientY);
+  const cx = p.x;
+  const cy = p.y - drag.offY;
+  drag.ghost.style.left = (cx - 19) + "px";
+  drag.ghost.style.top = (cy - 31) + "px";
+  const h = dropSide(cx, cy);
+  if (drag.zL) {
+    drag.zL.classList.toggle("hot", h === "L");
+    drag.zR.classList.toggle("hot", h === "R");
+  }
+  if (drag.zF) drag.zF.classList.toggle("hot", !!h);
+}
+
+function cleanupDrag() {
+  window.removeEventListener("pointermove", moveDrag);
+  window.removeEventListener("pointerup", endDrag);
+  window.removeEventListener("pointercancel", cancelDrag);
+  if (drag) {
+    drag.ghost.remove();
+    drag.el.classList.remove("lifted");
+  }
+  hideZones();
+  drag = null;
+}
+
+function cancelDrag() {
+  cleanupDrag();
+}
+
+function endDrag(e) {
+  if (!drag) return;
+  const d = drag;
+  const p = toLogical(e.clientX, e.clientY);
+  const cx = p.x;
+  const cy = p.y - d.offY;
+  const moved = Math.hypot(e.clientX - d.sx, e.clientY - d.sy);
+  const side = dropSide(cx, cy);
+  cleanupDrag();
+
+  if (moved < 8) {
+    log("اسحب الحجر وسيبه على الترابيزة");
+    return;
+  }
+  if (!side) {
+    log("الحجر رجع إيدك. سيبه جوه الترابيزة");
+    return;
+  }
+  playMine(d.s, side);
+}
+
+passBtn.onclick = function () {
+  if (turn !== 0 || roundOver) return;
+  if (hands[0].some(canPlay)) {
+    log("عندك حجر تلعبه، مينفعش جلي");
+    return;
+  }
+  if (isSolo() && stock.length) {
+    log("لسه فيه حجارة في المخزن، بتسحب منه لوحدك");
+    return;
+  }
+  doPass(0);
+};
+
+// ====== رسم الترابيزة ======
+// بيحسب أماكن حجارة ذراع واحد (يمين أو شمال) من حجر النص
+// tiles: [{in, out, ref}] بالترتيب من النص للخارج
+// E: نقطة نهاية آخر حجر ، h0: اتجاه البداية ، vdir: اتجاه اللفة (فوق/تحت)
+// بيرجّع القائمة ومعاها out.E (نهاية الذراع) و out.hd (اتجاه الذراع عند النهاية)
+function layoutArm(tiles, E, h0, vdir) {
+  const out = [];
+  let hd = h0;
+  let lastH = h0;
+  let vcount = 0;
+
+  tiles.forEach(t => {
+    const dbl = t.in === t.out;
+    const len = dbl ? 34 : 56;   // الطول في اتجاه المسار
+    const c = dbl ? 56 : 34;     // العرض عمودي على المسار
+
+    let turnNow = false;
+    let nh = hd;
+
+    if (hd[1] === 0) {
+      // ماشي أفقي: لو الحجر الجاي هيقرّب من الحافة، لف
+      const nx = E[0] + hd[0] * (GAP + len);
+      const tooFar = hd[0] > 0 ? nx > BW - PAD - SIDE - RES : nx < PAD + SIDE + RES;
+      if (tooFar) {
+        turnNow = true;
+        nh = vdir;
+      }
+    } else if (vcount >= 2) {
+      // نزل/طلع حجرين: لف في الاتجاه المعاكس
+      turnNow = true;
+      nh = [-lastH[0], 0];
+    }
+
+    let cx, cy;
+    if (turnNow) {
+      const off = len / 2 - c / 2;
+      cx = E[0] + hd[0] * (GAP + c / 2) + nh[0] * off;
+      cy = E[1] + hd[1] * (GAP + c / 2) + nh[1] * off;
+      hd = nh;
+      if (hd[1] === 0) {
+        lastH = hd;
+        vcount = 0;
+      } else {
+        vcount = 1;
+      }
+    } else {
+      cx = E[0] + hd[0] * (GAP + len / 2);
+      cy = E[1] + hd[1] * (GAP + len / 2);
+      if (hd[1] !== 0) vcount++;
+    }
+
+    E = [cx + hd[0] * len / 2, cy + hd[1] * len / 2];
+
+    const horiz = hd[1] === 0;
+    const w = horiz ? len : c;
+    const h = horiz ? c : len;
+    const forward = hd[0] > 0 || hd[1] > 0;   // يمين أو تحت
+    out.push({
+      cx: cx,
+      cy: cy,
+      w: w,
+      h: h,
+      ref: t.ref,
+      vals: forward ? [t.in, t.out] : [t.out, t.in]
+    });
+  });
+
+  out.E = E;
+  out.hd = hd;
+  return out;
+}
+
+// مركز مربع الإفلات: قدّام نهاية الذراع على طول اتجاهه، ومحصور جوه الترابيزة
+function endZone(arm, win) {
+  let x = arm.E[0] + arm.hd[0] * (ZS / 2 + GAP);
+  let y = arm.E[1] + arm.hd[1] * (ZS / 2 + GAP);
+  x = Math.max(win.x0 + ZS / 2, Math.min(win.x1 - ZS / 2, x));
+  y = Math.max(win.y0 + ZS / 2, Math.min(win.y1 - ZS / 2, y));
+  return { x: x, y: y };
+}
+
+function drawTile(board, p) {
+  const d = createDomino(p.vals[0], p.vals[1], p.w > p.h ? "horizontal" : "vertical");
+  d.classList.add("placed");
+  if (p.ref && p.ref === lastTile) d.classList.add("last");
+  d.style.left = (p.cx - p.w / 2) + "px";
+  d.style.top = (p.cy - p.h / 2) + "px";
+  board.appendChild(d);
+}
+
+// أسماء وحجارة زميلك والخصوم بره الترابيزة (ظهرها عاجي سادة، بالعدد الحقيقي)
+function renderBacks() {
+  const solo = isSolo();
+  [["topHand", 2], ["leftHand", 3], ["rightHand", 1]].forEach(function (pair) {
+    const box = document.getElementById(pair[0]);
+    if (!box) return;
+    box.innerHTML = "";
+    if (solo && pair[1] !== 2) return;      // في الفردي في خصم واحد بس (فوق)
+    const nm = document.createElement("div");
+    nm.className = "pname" + (turn === pair[1] && !roundOver ? " turn" : "");
+    nm.textContent = NAMES[pair[1]];
+    box.appendChild(nm);
+    const bk = document.createElement("div");
+    bk.className = "bk";
+    for (let i = 0; i < hands[pair[1]].length; i++) {
+      const d = document.createElement("div");
+      d.className = "back";
+      bk.appendChild(d);
+    }
+    box.appendChild(bk);
+    if (solo) {
+      const st = document.createElement("div");
+      st.className = "pname stockchip";
+      st.textContent = "المخزن: " + stock.length;
+      box.appendChild(st);
+    }
+  });
+}
+
+function renderTable() {
+  renderBacks();
+  tableEl.innerHTML = "";
+  tableEl.style.width = "100%";
+  tableEl.style.height = "100%";
+  const borders = tableEl.offsetWidth - tableEl.clientWidth;
+  const k = Math.min(tableEl.clientWidth / BW, tableEl.clientHeight / BH);
+  tableEl.style.width = (BW * k + borders) + "px";
+  tableEl.style.height = (BH * k + borders) + "px";
+  placeFelt();
+
+  const board = document.createElement("div");
+  tableEl.appendChild(board);
+  boardEl = board;
+  armEnds = { L: null, R: null };
+  boardF = 1;
+  boardT = { x: 0, y: 0 };
+
+  const applyBoard = function () {
+    board.style.cssText =
+      "position:absolute;left:0;top:0;width:" + BW + "px;height:" + BH +
+      "px;transform-origin:0 0;transform:scale(" + k + ") translate(" +
+      boardT.x + "px," + boardT.y + "px) scale(" + boardF + ")";
+  };
+  applyBoard();
+
+  if (!chain.length) return;
+
+  // حجر النص
+  const c = chain[leftCount];
+  const cd = c.a === c.b;
+  const cl = cd ? 34 : 56;
+  const centerTile = {
+    cx: BW / 2,
+    cy: BH / 2,
+    w: cd ? 34 : 56,
+    h: cd ? 56 : 34,
+    ref: c,
+    vals: [c.a, c.b]
+  };
+
+  // الذراع اليمين (بينزل لتحت)
+  const rightTiles = chain.slice(leftCount + 1).map(t => ({ in: t.a, out: t.b, ref: t }));
+  const rightArm = layoutArm(rightTiles, [BW / 2 + cl / 2, BH / 2], [1, 0], [0, 1]);
+
+  // الذراع الشمال (بيطلع لفوق)
+  const leftTiles = [];
+  for (let i = leftCount - 1; i >= 0; i--) {
+    leftTiles.push({ in: chain[i].b, out: chain[i].a, ref: chain[i] });
+  }
+  const leftArm = layoutArm(leftTiles, [BW / 2 - cl / 2, BH / 2], [-1, 0], [0, -1]);
+
+  // مدى السلسلة كلها: لو خرجت من الإطار نزحزحها، ولو أكبر منه نصغّرها
+  const everything = [centerTile].concat(rightArm, leftArm);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  everything.forEach(t => {
+    x0 = Math.min(x0, t.cx - t.w / 2);
+    x1 = Math.max(x1, t.cx + t.w / 2);
+    y0 = Math.min(y0, t.cy - t.h / 2);
+    y1 = Math.max(y1, t.cy + t.h / 2);
+  });
+  const M = 4;
+  const f = Math.min(1, (BW - 2 * M) / (x1 - x0), (BH - 2 * M) / (y1 - y0));
+  let tx = 0;
+  let ty = 0;
+  if (f * x1 + tx > BW - M) tx = BW - M - f * x1;
+  if (f * x0 + tx < M) tx = M - f * x0;
+  if (f * y1 + ty > BH - M) ty = BH - M - f * y1;
+  if (f * y0 + ty < M) ty = M - f * y0;
+  boardF = f;
+  boardT = { x: tx, y: ty };
+  applyBoard();
+
+  everything.forEach(t => drawTile(board, t));
+
+  const win = { x0: -tx / f, x1: (BW - tx) / f, y0: -ty / f, y1: (BH - ty) / f };
+  armEnds.R = endZone(rightArm, win);
+  armEnds.L = endZone(leftArm, win);
+}
+
+function renderHand() {
+  handEl.innerHTML = "";
+  const myTurn = turn === 0 && !roundOver;
+  hands[0].forEach(s => {
+    const d = createDomino(s[0], s[1], "vertical");
+    if (myTurn) d.classList.add(canPlay(s) ? "playable" : "dim");
+    d.addEventListener("pointerdown", function (ev) { startDrag(ev, s, d); });
+    handEl.appendChild(d);
+  });
+}
+
+function renderMemory() {
+  let c = "";
+  for (let v = 0; v <= 6; v++) {
+    const u = unseenCount(v, 0);
+    const cls = u === 0 ? "chip zero" : (u === 1 ? "chip one" : "chip");
+    c += '<span class="' + cls + '">' + v + " ← <b>" + u + "</b></span>";
+  }
+  counterEl.innerHTML = c;
+
+  let k = "";
+  activePlayers().filter(p => p !== 0).forEach(p => {
+    const m = Array.from(missing[p]).sort();
+    k += NAMES[p] + ": " + (m.length ? "جلّى على " + m.join("، ") : "لسه مجلّاش") + "<br>";
+  });
+  knowEl.innerHTML = k;
+
+  histEl.innerHTML = history.slice(-14).reverse()
+    .map(x => "<li>" + x + "</li>").join("");
+}
+
+let logTimer = null;
+function log(msg) {
+  logEl.textContent = msg;
+  logEl.classList.toggle("show", !!msg);
+  clearTimeout(logTimer);
+  if (msg) logTimer = setTimeout(function () { logEl.classList.remove("show"); }, 2600);
+}
+
+function updateUI() {
+  if (isSolo()) {
+    scoreEl.textContent =
+      NAMES[0] + " : " + scoreUs + "\n" +
+      NAMES[2] + " : " + scoreThem + "   (" + TARGET + ")";
+  } else {
+    scoreEl.textContent =
+      NAMES[0] + " + " + NAMES[2] + " : " + scoreUs + "\n" +
+      NAMES[1] + " + " + NAMES[3] + " : " + scoreThem + "   (" + TARGET + ")";
+  }
+  const me = $("myName");
+  if (me) {
+    me.textContent = NAMES[0];
+    me.classList.toggle("turn", turn === 0 && !roundOver);
+  }
+  renderBacks();
+  countsEl.textContent = isSolo()
+    ? NAMES[2] + ": " + hands[2].length + " حجر | المخزن: " + stock.length
+    : "الخصم (يمين): " + hands[1].length +
+      "  |  زميلك: " + hands[2].length +
+      "  |  الخصم (شمال): " + hands[3].length;
+
+  const hasMove = hands[0].some(canPlay);
+  passBtn.disabled = !(turn === 0 && !roundOver && !hasMove) || (isSolo() && stock.length > 0);
+  hintBtn.disabled = !(turn === 0 && !roundOver);
+
+  if (roundOver) {
+    infoEl.textContent = "";
+  } else if (turn === 0) {
+    if (hasMove) {
+      infoEl.textContent = (mustSix && !chain.length)
+        ? "دورك: اسحب دبل 6-6 على الترابيزة"
+        : "دورك: اسحب حجر أخضر على الترابيزة";
+    } else {
+      infoEl.textContent = (isSolo() && stock.length)
+        ? "مفيش عندك حجر يتلعب: بتسحب من المخزن..."
+        : "مفيش عندك حجر يتلعب، اضغط جلي";
+    }
+  } else {
+    infoEl.textContent = "دور " + NAMES[turn] + "...";
+  }
+  renderHand();
+  renderMemory();
+}
+
+// ====== الجولة والنقاط ======
+function endRound(winner, type) {
+  roundOver = true;
+  clearTimeout(aiTimer);
+  clearTimeout(autoPassTimer);
+  stopTurnTimer();
+  stepBtn.classList.add("hidden");
+  cleanupDrag();
+
+  const solo = isSolo();
+  const act = activePlayers();
+  const sums = hands.map(pips);
+  let tie = false;
+  if (type === "block") {
+    const min = Math.min.apply(null, act.map(i => sums[i]));
+    const lows = act.filter(i => sums[i] === min);
+    const teams = new Set(lows.map(teamOf));
+    if (teams.size > 1) {
+      tie = true;          // تعادل بين الطرفين: محدش يكسب
+    } else {
+      winner = lows[0];
+    }
+  }
+
+  const usLabel = solo ? NAMES[0] : "احنا";
+  const themLabel = solo ? NAMES[2] : "هما";
+  const listSums = act.map(i => NAMES[i] + " " + sums[i]).join(" ، ");
+
+  let txt;
+  if (tie) {
+    tieNext = true;
+    txt = "🔒 قفلة! النقط متعادلة (" + Math.min.apply(null, act.map(i => sums[i])) + ") " +
+      (solo ? "بينك وبين " + NAMES[2] : "بين الفريقين");
+    txt += "<br><b>محدش كسب الجولة ومفيش نقط اتضافت</b>";
+    txt += "<br>نقاط الباقي: " + listSums;
+    txt += "<br>الجولة الجاية بيبدأها اللي معاه دبل 6-6";
+    txt += "<br>الحساب: " + usLabel + " " + scoreUs + " | " + themLabel + " " + scoreThem;
+  } else {
+    let points = 0;
+    act.forEach(i => {
+      if (i !== winner) points += sums[i];
+    });
+
+    const weWon = teamOf(winner) === 0;
+    if (weWon) scoreUs += points;
+    else scoreThem += points;
+
+    starter = winner;
+
+    txt = (type === "block" ? "🔒 قفلة! " : "🏁 " + NAMES[winner] + " خلّص ورقه! ");
+    txt += "<br><b>الفايز: " + NAMES[winner] + (solo ? "" : " (" + (weWon ? "احنا" : "هما") + ")") + "</b>";
+    txt += "<br>نقاط الباقي: " + listSums;
+    txt += "<br>اتضاف " + points + " نقطة " + (solo ? "لـ" + NAMES[winner] : "لـ" + (weWon ? "فريقنا" : "فريقهم"));
+    txt += "<br>الحساب: " + usLabel + " " + scoreUs + " | " + themLabel + " " + scoreThem;
+  }
+
+  if (solo && type === "block" && stock.length) {
+    txt += "<br>(القفلة جت والمخزن لسه فيه " + stock.length + " حجر، فمفيش سحب تاني)";
+  }
+  matchOver = scoreUs >= TARGET || scoreThem >= TARGET;
+  if (matchOver) {
+    const iWon = scoreUs >= scoreThem;
+    txt += "<br><br>" + (iWon
+      ? (solo ? "🎉 مبروك، كسبت الفورة!" : "🎉 مبروك، كسبتوا الفورة!")
+      : (solo ? "😅 " + NAMES[2] + " كسب الفورة" : "😅 الخصوم كسبوا الفورة"));
+    nextBtn.textContent = "🎲 لعبة جديدة";
+  } else {
+    nextBtn.textContent = "▶ جولة جديدة";
+  }
+
+  overlayText.innerHTML = txt;
+  overlay.classList.remove("hidden");
+  sfxEnd();
+  updateUI();
+}
+
+// توزيع الحجارة: زوجي = 7 لكل واحد من 4 ، فردي = 7 لكل واحد من اتنين والباقي (14) متوزعش
+function dealHands() {
+  const stones = [];
+  for (let a = 0; a <= 6; a++) {
+    for (let b = a; b <= 6; b++) stones.push([a, b]);
+  }
+  for (let i = stones.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [stones[i], stones[j]] = [stones[j], stones[i]];
+  }
+  const h = [[], [], [], []];
+  if (isSolo()) {
+    h[0] = stones.splice(0, 7);
+    h[2] = stones.splice(0, 7);
+    stock = stones;            // الـ14 الباقيين
+  } else {
+    for (let i = 0; i < 4; i++) h[i] = stones.splice(0, 7);
+    stock = [];
+  }
+  return h;
+}
+
+function startRound() {
+  clearTimeout(aiTimer);
+  clearTimeout(autoPassTimer);
+  cleanupDrag();
+  stepBtn.classList.add("hidden");
+  overlay.classList.add("hidden");
+
+  const needSix = firstRoundOfMatch || tieNext;
+  let tries = 0;
+  do {
+    hands = dealHands();
+    tries++;
+    // في الفردي دبل 6-6 ساعات بيبقى في الحجارة اللي ما اتوزعتش، فبنوزّع تاني
+  } while (isSolo() && needSix && tries < 100 &&
+           !hands.some(h => h.some(t => t[0] === 6 && t[1] === 6)));
+  hands[0].sort((x, y) => (y[0] + y[1]) - (x[0] + x[1]));
+
+  chain = [];
+  leftCount = 0;
+  lastTile = null;
+  passCount = 0;
+  roundOver = false;
+  history = [];
+  missing = [new Set(), new Set(), new Set(), new Set()];
+  exposedCount = [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0, 0]);
+  logEl.textContent = "";
+  logEl.classList.remove("show");
+  coach("اسحب الحجر الأخضر على الترابيزة. اضغط 💡 نصيحة لو محتاج مساعدة قبل ما تلعب، وهقيّم لعبك بعد كل حركة.");
+
+  if (needSix) {
+    // أول جولة، أو بعد قفلة متعادلة: اللي معاه دبل 6-6 هو اللي يبدأ بيه
+    mustSix = firstRoundOfMatch ? MUST_START_WITH_66 : true;
+    starter = 0;
+    hands.forEach((h, i) => {
+      if (h.some(t => t[0] === 6 && t[1] === 6)) starter = i;
+    });
+    firstRoundOfMatch = false;
+    tieNext = false;
+  } else {
+    mustSix = false;
+  }
+
+  sfxShuffle();
+  turn = starter;
+  renderTable();
+  updateUI();
+
+  if (turn !== 0) {
+    stopTurnTimer();
+    scheduleAI();
+  } else {
+    onMyTurn();
+  }
+}
+
+function newMatch() {
+  scoreUs = 0;
+  scoreThem = 0;
+  matchOver = false;
+  firstRoundOfMatch = true;
+  tieNext = false;
+  starter = 0;
+  startRound();
+}
+
+nextBtn.onclick = function () {
+  if (matchOver) newMatch();
+  else startRound();
+};
+
+$("newMatchBtn").onclick = newMatch;
+// بيحوّل مكان الإصبع على الشاشة لمكانه جوه اللعبة (بعد اللف والتكبير)
+function toLogical(px, py) {
+  const dx = px - view.e;
+  const dy = py - view.f;
+  const det = view.a * view.d - view.b * view.c;
+  return {
+    x: (view.d * dx - view.c * dy) / det,
+    y: (-view.b * dx + view.a * dy) / det
+  };
+}
+
+// بيلف اللعبة لو الموبايل واقف، وبيكبّرها علشان تملا الشاشة كلها من غير حواف فاضية
+function fitScreen() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const portrait = vw < vh;
+  const A = portrait ? vh : vw;      // الطول بعد اللف
+  const B = portrait ? vw : vh;      // العرض بعد اللف
+  const s = Math.min(A / MINW, B / MINH);
+  DW = A / s;
+  DH = B / s;
+  gameEl.style.width = DW + "px";
+  gameEl.style.height = DH + "px";
+
+  let m;
+  if (!portrait) m = [s, 0, 0, s, 0, 0];
+  else if (!flipRot) m = [0, s, -s, 0, vw, 0];
+  else m = [0, -s, s, 0, 0, vh];
+  view = { a: m[0], b: m[1], c: m[2], d: m[3], e: m[4], f: m[5] };
+  gameEl.style.transform = "matrix(" + m.join(",") + ")";
+}
+
+function refit() {
+  fitScreen();
+  renderTable();
+  fitAllZikr();
+}
+
+if (rotBtn) {
+  rotBtn.onclick = function () {
+    flipRot = !flipRot;
+    autoRot = false;
+    try {
+      localStorage.setItem("flipRot", flipRot ? "1" : "0");
+      localStorage.setItem("autoRot", "0");
+    } catch (err) { /* مفيش مشكلة */ }
+    const chk = $("setAuto");
+    if (chk) chk.checked = false;
+    refit();
+  };
+}
+
+window.onresize = refit;
+window.addEventListener("orientationchange", function () { setTimeout(refit, 250); });
+
+
+// ====== الأذكار: يمين وشمال مع بعض (أول واحد يمين والتاني شمال)، وكل فترة زوج جديد ======
+const AZKAR_PAIRS = [
+  ["أذكر الله", "لا إله إلا الله"],
+  ["لا إله إلا الله", "محمد رسول الله"],
+  ["سبحان الله وبحمده", "سبحان الله العظيم"],
+  ["لا حول ولا قوة إلا بالله", "الحمد لله"],
+  ["أستغفر الله وأتوب إليه", "أستغفر الله العظيم"],
+  ["صلى على محمد", "صلى الله عليه وسلم"],
+  ["لا حول ولا قوة إلا بالله", "العلي العظيم"],
+  ["أستغفر الله", "وأتوب إليه"],
+  ["اللهم صل على محمد", "وعلى آل محمد"],
+  ["اللهم اغفر لي", "ولوالدي"],
+  ["اللهم ارحمني", "واهدني"],
+  ["اللهم ارزقني", "من حيث لا أحتسب"],
+  ["حسبي الله", "ونعم الوكيل"],
+  ["حسبنا الله ونعم الوكيل", "نعم المولى ونعم النصير"],
+  ["رضيت بالله ربًا", "وبالإسلام دينًا"],
+  ["وبمحمد ﷺ نبيًا", "ورسولًا"],
+  ["سبحان الله", "والحمد لله"],
+  ["ولا إله إلا الله", "والله أكبر"],
+  ["سبحان الله", "وبحمده"],
+  ["سبحان الله العظيم", "وبحمده"],
+  ["اللهم إنك عفو كريم", "تحب العفو فاعف عني"],
+  ["رب اغفر لي", "وارحمني"],
+  ["رب زدني علمًا", "وارزقني فهمًا"],
+  ["ربنا آتنا في الدنيا حسنة", "وفي الآخرة حسنة"],
+  ["وقنا عذاب النار", "آمين"],
+  ["يا حي يا قيوم", "برحمتك أستغيث"],
+  ["اللهم أعني على ذكرك", "وشكرك وحسن عبادتك"],
+  ["اللهم إني أسألك الجنة", "وأعوذ بك من النار"]
+];
+let azkarIdx = 0;
+const azkarR = $("azkarR");
+const azkarL = $("azkarL");
+
+// بيكبّر الخط لحد ما الذكر يملا مساحته (80% من الجنب) من غير ما يتقطع
+function fitZikr(el) {
+  if (!el) return;
+  const span = el.firstElementChild;
+  if (!span) return;
+  let size = 28;
+  span.style.fontSize = size + "px";
+  while (span.scrollWidth > el.clientWidth && size > 8) {
+    size -= 1;
+    span.style.fontSize = size + "px";
+  }
+}
+
+function fitAllZikr() {
+  fitZikr(azkarR);
+  fitZikr(azkarL);
+}
+
+let zikrTimer = null;
+const ZIKR_SHOW_MS = 8000;   // مدة ظهور الذكر
+const ZIKR_REST_MS = 2000;   // راحة بين ذكر والتاني
+
+function showZikr() {
+  if (!azkarR || !azkarL) return;
+  clearTimeout(zikrTimer);
+  const pair = AZKAR_PAIRS[azkarIdx];
+  azkarR.firstElementChild.textContent = pair[0];
+  azkarL.firstElementChild.textContent = pair[1];
+  fitAllZikr();
+  azkarR.classList.add("in");
+  azkarL.classList.add("in");
+  azkarIdx = (azkarIdx + 1) % AZKAR_PAIRS.length;
+  zikrTimer = setTimeout(function () {
+    azkarR.classList.remove("in");
+    azkarL.classList.remove("in");
+    zikrTimer = setTimeout(showZikr, ZIKR_REST_MS);
+  }, ZIKR_SHOW_MS);
+}
+
+// ====== اسم اللاعب والإعدادات ======
+function setPlayerName(n) {
+  n = (n || "").replace(/[<>&"'`]/g, "").trim().slice(0, 12) || "أنت";
+  NAMES[0] = n;
+  try { localStorage.setItem("playerName", n); } catch (err) { /* مفيش مشكلة */ }
+  const inp = $("setName");
+  if (inp) inp.value = n;
+  const inp2 = $("nameInput");
+  if (inp2) inp2.value = n;
+  updateUI();
+}
+
+const settingsBtn = $("settingsBtn");
+const settingsBox = $("settingsBox");
+if (settingsBtn && settingsBox) {
+  settingsBtn.onclick = function () { settingsBox.classList.toggle("hidden"); };
+  $("setClose").onclick = function () { settingsBox.classList.add("hidden"); };
+  $("setName").onchange = function () { setPlayerName(this.value); };
+}
+
+// ====== لون الترابيزة: 3 دواير فوق (أحمر / أخضر فاتح / لبني فاتح) ======
+let feltColor = "red";
+try {
+  const f = localStorage.getItem("felt");
+  if (f === "green" || f === "blue") feltColor = f;
+} catch (err) { /* مفيش مشكلة */ }
+
+function applyFelt(c) {
+  feltColor = (c === "green" || c === "blue") ? c : "red";
+  tableEl.classList.toggle("green", feltColor === "green");
+  tableEl.classList.toggle("blue", feltColor === "blue");
+  [["felt1", "red"], ["felt2", "green"], ["felt3", "blue"]].forEach(function (x) {
+    const b = $(x[0]);
+    if (b) b.classList.toggle("on", feltColor === x[1]);
+  });
+  try { localStorage.setItem("felt", feltColor); } catch (err) { /* مفيش مشكلة */ }
+}
+
+// الدواير على إطار الخشب العلوي في نص الترابيزة
+function placeFelt() {
+  const fs = [$("felt1"), $("felt2"), $("felt3")];
+  if (!fs[0] || !fs[1] || !fs[2]) return;
+  const cx = tableEl.offsetLeft + tableEl.offsetWidth / 2;
+  const top = (tableEl.offsetTop - 5) + "px";
+  fs.forEach(function (b, i) {
+    b.style.left = (cx - 33 + i * 24) + "px";
+    b.style.top = top;
+  });
+}
+
+if ($("felt1")) {
+  $("felt1").onclick = function () { applyFelt("red"); };
+  $("felt2").onclick = function () { applyFelt("green"); };
+  $("felt3").onclick = function () { applyFelt("blue"); };
+}
+applyFelt(feltColor);
+
+// ====== ملء الشاشة + قفل العرض + تدوير تلقائي بالحساس ======
+let autoRot = true;
+try { autoRot = localStorage.getItem("autoRot") !== "0"; } catch (err) { /* مفيش مشكلة */ }
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+
+function isFull() {
+  return !!(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+function goFullscreen() {
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req) return;
+  Promise.resolve(req.call(el)).then(function () {
+    // في كروم بعد ملء الشاشة بنقفل العرض، فالنظام نفسه بيلف مع الحساس في الاتجاهين
+    if (screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock("landscape").catch(function () { /* مش مدعوم */ });
+    }
+  }).catch(function () { /* المتصفح رفض */ });
+}
+
+function leaveFullscreen() {
+  const ex = document.exitFullscreen || document.webkitExitFullscreen;
+  if (ex) Promise.resolve(ex.call(document)).catch(function () { /* تجاهل */ });
+}
+
+if ($("fsBtn")) {
+  $("fsBtn").onclick = function () { if (isFull()) leaveFullscreen(); else goFullscreen(); };
+}
+
+// أول لمسة على موبايل: املا الشاشة واطلب إذن الحساس (آيفون)
+if (window.matchMedia && matchMedia("(pointer: coarse)").matches) {
+  const first = function () {
+    document.removeEventListener("pointerup", first);
+    if (!isFull()) goFullscreen();
+    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+      DeviceMotionEvent.requestPermission().catch(function () { /* تجاهل */ });
+    }
+  };
+  document.addEventListener("pointerup", first);
+}
+
+// لو الموبايل واقف (التدوير مقفول): الحساس يحدد أنهي حافة لفوق، واللعبة تلف على حسبها
+function sensorFlip(e) {
+  if (!autoRot || window.innerWidth >= window.innerHeight) return;
+  const a = e.accelerationIncludingGravity;
+  if (!a || a.x === null || a.x === undefined) return;
+  const x = a.x * (isIOS ? -1 : 1);
+  let want = flipRot;
+  if (x > 5) want = false;        // الحافة اليمين لفوق
+  else if (x < -5) want = true;   // الحافة الشمال لفوق
+  if (want !== flipRot) {
+    flipRot = want;
+    refit();
+  }
+}
+window.addEventListener("devicemotion", sensorFlip);
+
+const setAuto = $("setAuto");
+if (setAuto) {
+  setAuto.checked = autoRot;
+  setAuto.onchange = function () {
+    autoRot = this.checked;
+    try { localStorage.setItem("autoRot", autoRot ? "1" : "0"); } catch (err) { /* مفيش مشكلة */ }
+  };
+}
+
+// ====== الأصوات (مولّدة بالكود، من غير ملفات) ======
+let actx = null;
+let sfxGain = null;
+let muted = false;
+try { muted = localStorage.getItem("muted") === "1"; } catch (err) { /* مفيش مشكلة */ }
+
+function audioCtx() {
+  try {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      actx = new AC();
+      sfxGain = actx.createGain();
+      sfxGain.gain.value = muted ? 0 : 0.9;
+      sfxGain.connect(actx.destination);
+    }
+    if (actx.state === "suspended") actx.resume();
+    return actx;
+  } catch (err) {
+    return null;
+  }
+}
+
+function unlockAudio() { audioCtx(); }
+
+function noiseBuf(ctx) {
+  if (!ctx.__noise) {
+    const len = Math.floor(ctx.sampleRate * 0.5);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    ctx.__noise = buf;
+  }
+  return ctx.__noise;
+}
+
+// "تكّة" حجر على خشب: فرقعة ضوضاء قصيرة مفلترة + دقّة واطية
+function synthTick(ctx, dest, t, o) {
+  o = o || {};
+  const g = o.gain || 0.6;
+  const f = o.freq || 1800;
+  const dur = o.dur || 0.07;
+
+  const n = ctx.createBufferSource();
+  n.buffer = noiseBuf(ctx);
+  const bp = ctx.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.value = f;
+  bp.Q.value = o.q || 1.2;
+  const eg = ctx.createGain();
+  eg.gain.setValueAtTime(0.0001, t);
+  eg.gain.exponentialRampToValueAtTime(g, t + 0.003);
+  eg.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  n.connect(bp);
+  bp.connect(eg);
+  eg.connect(dest);
+  n.start(t, Math.random() * 0.3);
+  n.stop(t + dur + 0.02);
+
+  const os = ctx.createOscillator();
+  os.type = "sine";
+  os.frequency.setValueAtTime(o.thump || 220, t);
+  os.frequency.exponentialRampToValueAtTime(90, t + 0.06);
+  const og = ctx.createGain();
+  og.gain.setValueAtTime(0.0001, t);
+  og.gain.exponentialRampToValueAtTime(g * 0.8, t + 0.004);
+  og.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  os.connect(og);
+  og.connect(dest);
+  os.start(t);
+  os.stop(t + 0.1);
+}
+
+function synthBeep(ctx, dest, t, freq, len, g) {
+  const os = ctx.createOscillator();
+  os.type = "sine";
+  os.frequency.value = freq;
+  const og = ctx.createGain();
+  og.gain.setValueAtTime(0.0001, t);
+  og.gain.exponentialRampToValueAtTime(g, t + 0.01);
+  og.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  os.connect(og);
+  og.connect(dest);
+  os.start(t);
+  os.stop(t + len + 0.02);
+}
+
+function sfxRun(fn) {
+  if (muted) return;
+  const ctx = audioCtx();
+  if (!ctx) return;
+  try { fn(ctx, sfxGain, ctx.currentTime + 0.01); } catch (err) { /* الصوت مش أساسي */ }
+}
+
+function sfxPlace(dbl) {
+  sfxRun(function (ctx, dest, t) {
+    synthTick(ctx, dest, t, { gain: 0.7, freq: 1700, thump: 230 });
+    if (dbl) synthTick(ctx, dest, t + 0.055, { gain: 0.8, freq: 1300, thump: 180 });
+  });
+}
+
+function sfxPass() {
+  sfxRun(function (ctx, dest, t) {
+    synthTick(ctx, dest, t, { gain: 0.8, freq: 700, thump: 150, dur: 0.1 });
+    synthTick(ctx, dest, t + 0.2, { gain: 0.8, freq: 700, thump: 150, dur: 0.1 });
+  });
+}
+
+function sfxDraw() {
+  sfxRun(function (ctx, dest, t) {
+    synthTick(ctx, dest, t, { gain: 0.35, freq: 1300, thump: 170, dur: 0.06 });
+    synthTick(ctx, dest, t + 0.07, { gain: 0.5, freq: 1700, dur: 0.05 });
+  });
+}
+
+function sfxBeep() {
+  sfxRun(function (ctx, dest, t) { synthBeep(ctx, dest, t, 880, 0.09, 0.16); });
+}
+
+function sfxEnd() {
+  sfxRun(function (ctx, dest, t) {
+    synthBeep(ctx, dest, t, 523, 0.25, 0.2);
+    synthBeep(ctx, dest, t + 0.16, 659, 0.25, 0.2);
+    synthBeep(ctx, dest, t + 0.32, 784, 0.4, 0.2);
+  });
+}
+
+// أول الجولة: الحجارة بتتقلّب وتتنظّم، وبعدين بتتوزّع
+function sfxShuffle() {
+  sfxRun(function (ctx, dest, t) {
+    for (let i = 0; i < 16; i++) {
+      synthTick(ctx, dest, t + i * 0.07 + Math.random() * 0.03, {
+        gain: 0.16 + Math.random() * 0.14,
+        freq: 900 + Math.random() * 1500,
+        thump: 150 + Math.random() * 80,
+        dur: 0.05
+      });
+    }
+    for (let i = 0; i < 4; i++) {
+      synthTick(ctx, dest, t + 1.2 + i * 0.09, { gain: 0.5, freq: 1900, dur: 0.045 });
+    }
+    const deals = isSolo() ? 2 : 4;
+    for (let i = 0; i < deals * 3; i++) {
+      synthTick(ctx, dest, t + 1.6 + i * 0.11, {
+        gain: 0.45,
+        freq: 1500 + (i % deals) * 250,
+        thump: 200,
+        dur: 0.06
+      });
+    }
+  });
+}
+
+const muteBtn = $("muteBtn");
+function showMute() {
+  if (muteBtn) muteBtn.textContent = muted ? "🔇" : "🔊";
+}
+if (muteBtn) {
+  muteBtn.onclick = function () {
+    muted = !muted;
+    try { localStorage.setItem("muted", muted ? "1" : "0"); } catch (err) { /* مفيش مشكلة */ }
+    if (sfxGain) sfxGain.gain.value = muted ? 0 : 0.9;
+    showMute();
+    if (!muted) sfxPlace(false);
+  };
+}
+showMute();
+
+// ====== إذاعة القرآن الكريم (محتاجة نت) ======
+const RADIO_URLS = [
+  "https://stream.radiojar.com/8s5u5tpdtwzuv",
+  "https://stream.radiojar.com/0tpy1h0kxtzuv"
+];
+let radioIdx = 0;
+let radioOn = false;
+let radioVol = 0.8;
+try {
+  radioIdx = Math.min(1, Math.max(0, parseInt(localStorage.getItem("radioIdx") || "0", 10) || 0));
+  const rv = parseFloat(localStorage.getItem("radioVol"));
+  if (rv >= 0 && rv <= 1) radioVol = rv;
+} catch (err) { /* مفيش مشكلة */ }
+
+const radioEl = $("radio");
+const radioBtn = $("radioBtn");
+
+function showRadio() {
+  if (radioBtn) radioBtn.classList.toggle("on", radioOn);
+}
+
+function stopRadio() {
+  radioOn = false;
+  if (radioEl) {
+    try { radioEl.pause(); } catch (err) { /* تجاهل */ }
+    radioEl.removeAttribute("src");
+    try { radioEl.load(); } catch (err) { /* تجاهل */ }
+  }
+  showRadio();
+}
+
+function startRadio() {
+  if (!radioEl) return;
+  radioOn = true;
+  radioEl.volume = radioVol;
+  radioEl.src = RADIO_URLS[radioIdx];
+  showRadio();
+  const pr = radioEl.play();
+  if (pr && pr.catch) {
+    pr.catch(function () {
+      if (!radioOn) return;
+      stopRadio();
+      log("الإذاعة مش شغالة: اتأكد من النت");
+    });
+  }
+}
+
+if (radioEl) {
+  radioEl.addEventListener("error", function () {
+    if (!radioOn || !radioEl.getAttribute("src")) return;
+    stopRadio();
+    log("الإذاعة مش شغالة: اتأكد من النت");
+  });
+}
+if (radioBtn) {
+  radioBtn.onclick = function () { if (radioOn) stopRadio(); else startRadio(); };
+}
+if ($("setRadio")) {
+  $("setRadio").value = String(radioIdx);
+  $("setRadio").onchange = function () {
+    radioIdx = parseInt(this.value, 10) || 0;
+    try { localStorage.setItem("radioIdx", String(radioIdx)); } catch (err) { /* مفيش مشكلة */ }
+    if (radioOn) startRadio();
+  };
+}
+if ($("setVol")) {
+  $("setVol").value = String(radioVol);
+  $("setVol").oninput = function () {
+    radioVol = parseFloat(this.value);
+    if (radioEl) radioEl.volume = radioVol;
+    try { localStorage.setItem("radioVol", String(radioVol)); } catch (err) { /* مفيش مشكلة */ }
+  };
+}
+showRadio();
+
+// ====== نوع اللعب والمستوى ======
+const barEl = $("bar");
+const stripEl = $("strip");
+const topHandEl = $("topHand");
+const menuEl = $("menu");
+let menuMode = "duo";
+let menuLevel = "mid";
+try {
+  const sm = localStorage.getItem("mode");
+  const sl = localStorage.getItem("level");
+  if (sm === "solo" || sm === "duo") menuMode = sm;
+  if (sl === "train" || sl === "mid" || sl === "pro") menuLevel = sl;
+} catch (err) { /* مفيش مشكلة */ }
+
+// في التدريب النقط والأزرار بتروح للوحة الجنب
+function placeChrome() {
+  const head = $("panelHead");
+  if (!head) return;
+  if (level === "train") {
+    head.appendChild(scoreEl);
+    head.appendChild(barEl);
+  } else {
+    stripEl.insertBefore(scoreEl, topHandEl);
+    stripEl.appendChild(barEl);
+  }
+}
+
+function applyMode() {
+  TARGET = isSolo() ? 210 : 250;
+  NAMES[1] = "PC 1";
+  NAMES[2] = isSolo() ? "PC" : "PC 2";
+  NAMES[3] = "PC 3";
+  gameEl.classList.toggle("train", level === "train");
+  gameEl.classList.toggle("solo", isSolo());
+  placeChrome();
+}
+
+function showMenuChoices() {
+  document.querySelectorAll("#modeRow .opt").forEach(function (b) {
+    b.classList.toggle("sel", b.dataset.mode === menuMode);
+  });
+  document.querySelectorAll("#levelRow .opt").forEach(function (b) {
+    b.classList.toggle("sel", b.dataset.level === menuLevel);
+  });
+}
+
+document.querySelectorAll("#modeRow .opt").forEach(function (b) {
+  b.onclick = function () { menuMode = b.dataset.mode; showMenuChoices(); };
+});
+document.querySelectorAll("#levelRow .opt").forEach(function (b) {
+  b.onclick = function () { menuLevel = b.dataset.level; showMenuChoices(); };
+});
+
+// حجارة دومينو للزينة في خلفية الصفحة الأولى
+function decorateMenu() {
+  const deco = $("menuDeco");
+  if (!deco || deco.childNodes.length) return;
+  const items = [
+    [6, 6, 22, 24, -18, 1.9], [3, 5, 96, 150, 14, 1.6], [1, 4, 30, 250, -8, 1.7],
+    [5, 5, 700, 22, 16, 1.9], [2, 6, 640, 160, -12, 1.6], [0, 3, 712, 255, 10, 1.7],
+    [4, 4, 150, 40, 24, 1.3], [1, 2, 566, 40, -22, 1.3]
+  ];
+  items.forEach(function (it) {
+    const d = createDomino(it[0], it[1], "vertical");
+    d.style.position = "absolute";
+    d.style.left = it[2] + "px";
+    d.style.top = it[3] + "px";
+    d.style.transform = "rotate(" + it[4] + "deg) scale(" + it[5] + ")";
+    deco.appendChild(d);
+  });
+}
+
+function showMenu() {
+  clearTimeout(aiTimer);
+  clearTimeout(autoPassTimer);
+  stopTurnTimer();
+  cleanupDrag();
+  overlay.classList.add("hidden");
+  showMenuChoices();
+  if ($("nameInput")) $("nameInput").value = NAMES[0] === "أنت" ? "" : NAMES[0];
+  menuEl.classList.remove("hidden");
+}
+
+$("startBtn").onclick = function () {
+  unlockAudio();
+  setPlayerName($("nameInput").value);
+  gameMode = menuMode;
+  level = menuLevel;
+  try {
+    localStorage.setItem("mode", gameMode);
+    localStorage.setItem("level", level);
+  } catch (err) { /* مفيش مشكلة */ }
+  applyMode();
+  menuEl.classList.add("hidden");
+  refit();
+  newMatch();
+};
+
+// زرار 🏠: يرجّع للصفحة الأولى (بيطلب ضغطتين علشان متضيعش الجولة بالغلط)
+let homeArm = 0;
+if ($("homeBtn")) {
+  $("homeBtn").onclick = function () {
+    if (Date.now() - homeArm < 3000) {
+      homeArm = 0;
+      showMenu();
+    } else {
+      homeArm = Date.now();
+      log("اضغط 🏠 تاني للرجوع للقائمة (الجولة هتتلغي)");
+    }
+  };
+}
+
+// ====== التشغيل ======
+(function boot() {
+  let saved = "";
+  try { saved = localStorage.getItem("playerName") || ""; } catch (err) { /* مفيش مشكلة */ }
+  if (saved) NAMES[0] = saved;
+  gameMode = menuMode;
+  level = menuLevel;
+  applyMode();
+  decorateMenu();
+  refit();
+  showMenu();
+  showZikr();
+})();
+
+</script>
+</body>
+</html>
